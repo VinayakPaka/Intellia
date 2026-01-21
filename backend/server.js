@@ -3,7 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const OpenAI = require('openai');
 
 // Models
 const { User, Task, Event, Reminder } = require('./models');
@@ -24,8 +24,11 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/intellia'
   .then(() => console.log('✅ Connected to MongoDB'))
   .catch(err => console.error('❌ MongoDB connection error:', err));
 
-// Initialize Gemini AI
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || 'YOUR_API_KEY');
+// Initialize Perplexity AI (OpenAI compatible)
+const openai = new OpenAI({
+  apiKey: process.env.PERPLEXITY_API_KEY,
+  baseURL: 'https://api.perplexity.ai',
+});
 
 // AI Prompts
 const prompts = {
@@ -41,7 +44,7 @@ const prompts = {
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { name, email, password } = req.body;
-    
+
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'All fields are required' });
     }
@@ -237,11 +240,19 @@ app.post('/api/ai/process', async (req, res) => {
       return res.status(400).json({ error: 'Invalid request' });
     }
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
-    const result = await model.generateContent(prompts[action](text));
-    const response = await result.response;
-    
-    res.json({ success: true, result: response.text() });
+    console.log(`Using Perplexity model: sonar`);
+    const completion = await openai.chat.completions.create({
+      model: 'sonar',
+      messages: [
+        { role: 'system', content: 'You are a helpful assistant in a productivity app. Keep responses concise and clear.' },
+        { role: 'user', content: prompts[action](text) }
+      ],
+    });
+
+    const aiResponse = completion.choices[0].message.content;
+    console.log('Perplexity Response received successfully');
+
+    res.json({ success: true, result: aiResponse });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -253,7 +264,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // Start server
-app.listen(PORT, () => {
-  console.log(`🚀 Intellia Backend running on http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 Intellia Backend running on http://0.0.0.0:${PORT}`);
   console.log(`📡 API: http://localhost:${PORT}/api`);
 });

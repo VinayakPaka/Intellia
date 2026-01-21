@@ -1,7 +1,9 @@
+import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_URL } from '../config/api';
 
 export interface Task {
-    id: string;
+    id: string; // MongoDB _id
     title: string;
     description?: string;
     priority: 'low' | 'medium' | 'high';
@@ -11,43 +13,57 @@ export interface Task {
     updatedAt: string;
 }
 
-const TASKS_KEY = '@intellia_tasks';
+const getAuthHeader = async () => {
+    const token = await AsyncStorage.getItem('token');
+    return { headers: { Authorization: `Bearer ${token}` } };
+};
 
 export const taskStorage = {
     async getTasks(): Promise<Task[]> {
         try {
-            const data = await AsyncStorage.getItem(TASKS_KEY);
-            return data ? JSON.parse(data) : [];
-        } catch { return []; }
+            const config = await getAuthHeader();
+            const response = await axios.get(`${API_URL}/tasks`, config);
+            // Map _id to id for frontend compatibility
+            return response.data.map((task: any) => ({ ...task, id: task._id }));
+        } catch (error) {
+            console.error('Error fetching tasks:', error);
+            return [];
+        }
     },
 
     async addTask(task: Omit<Task, 'id' | 'createdAt' | 'updatedAt'>): Promise<Task> {
-        const tasks = await this.getTasks();
-        const newTask: Task = {
-            ...task,
-            id: Date.now().toString(),
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-        };
-        tasks.push(newTask);
-        await AsyncStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
-        return newTask;
+        try {
+            const config = await getAuthHeader();
+            const response = await axios.post(`${API_URL}/tasks`, task, config);
+            const newTask = response.data;
+            return { ...newTask, id: newTask._id };
+        } catch (error) {
+            console.error('Error adding task:', error);
+            throw error;
+        }
     },
 
     async updateTask(id: string, updates: Partial<Task>): Promise<Task | null> {
-        const tasks = await this.getTasks();
-        const index = tasks.findIndex(t => t.id === id);
-        if (index === -1) return null;
-        tasks[index] = { ...tasks[index], ...updates, updatedAt: new Date().toISOString() };
-        await AsyncStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
-        return tasks[index];
+        try {
+            const config = await getAuthHeader();
+            const response = await axios.put(`${API_URL}/tasks/${id}`, updates, config);
+            const updatedTask = response.data;
+            return { ...updatedTask, id: updatedTask._id };
+        } catch (error) {
+            console.error('Error updating task:', error);
+            return null;
+        }
     },
 
     async deleteTask(id: string): Promise<boolean> {
-        const tasks = await this.getTasks();
-        const filtered = tasks.filter(t => t.id !== id);
-        await AsyncStorage.setItem(TASKS_KEY, JSON.stringify(filtered));
-        return true;
+        try {
+            const config = await getAuthHeader();
+            await axios.delete(`${API_URL}/tasks/${id}`, config);
+            return true;
+        } catch (error) {
+            console.error('Error deleting task:', error);
+            return false;
+        }
     },
 };
 

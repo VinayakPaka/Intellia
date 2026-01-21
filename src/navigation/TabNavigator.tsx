@@ -11,6 +11,7 @@ import TasksScreen from '../screens/TasksScreen';
 import CalendarScreen from '../screens/CalendarScreen';
 import RemindersScreen from '../screens/RemindersScreen';
 import VaultScreen from '../screens/VaultScreen';
+import ProfileScreen from '../screens/ProfileScreen';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -90,6 +91,16 @@ export const TabNavigator: React.FC = () => {
                     tabBarLabel: 'Vault',
                     tabBarIcon: ({ focused }) => (
                         <TabIcon name={focused ? 'lock-closed' : 'lock-closed-outline'} focused={focused} />
+                    ),
+                }}
+            />
+            <Tab.Screen
+                name="Profile"
+                component={ProfileScreen}
+                options={{
+                    tabBarLabel: 'Profile',
+                    tabBarIcon: ({ focused }) => (
+                        <TabIcon name={focused ? 'person' : 'person-outline'} focused={focused} />
                     ),
                 }}
             />

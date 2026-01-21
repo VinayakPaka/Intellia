@@ -72,7 +72,7 @@ export const VaultScreen: React.FC = () => {
 
     if (!isUnlocked) {
         return (
-            <View style={styles.container}>
+            <SafeAreaView style={styles.container}>
                 <View style={styles.lockScreen}>
                     <LinearGradient colors={gradients.primary as any} style={styles.lockIcon}>
                         <Ionicons name="lock-closed" size={48} color={colors.white} />
@@ -81,12 +81,12 @@ export const VaultScreen: React.FC = () => {
                     <Text style={styles.lockSubtitle}>Your passwords are protected</Text>
                     <Button title="Unlock with Biometrics" onPress={authenticate} style={styles.unlockButton} icon={<Ionicons name="finger-print" size={20} color={colors.white} />} />
                 </View>
-            </View>
+            </SafeAreaView>
         );
     }
 
     return (
-        <View style={styles.container}>
+        <SafeAreaView style={styles.container}>
             <View style={styles.header}>
                 <View>
                     <Text style={styles.title}>Secure Vault</Text>
@@ -146,7 +146,7 @@ export const VaultScreen: React.FC = () => {
                     <Button title={editingItem ? 'Update' : 'Save'} onPress={handleSave} style={{ flex: 1 }} />
                 </View>
             </Modal>
-        </View>
+        </SafeAreaView>
     );
 };
 

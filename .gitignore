@@ -50,3 +50,37 @@ backend/.env
 
 # coverage
 coverage/
+
+# package locks (optional - some teams commit these)
+# package-lock.json
+# yarn.lock
+
+# build artifacts
+build/
+*.apk
+*.aab
+*.ipa
+
+# testing
+__tests__/
+*.test.js
+*.spec.js
+
+# secrets and credentials
+secrets/
+*.secret
+credentials.json
+
+# temporary files
+tmp/
+temp/
+*.tmp
+*.swp
+*.swo
+
+# system files
+Thumbs.db
+ehthumbs.db
+
+# Expo EAS
+.eas/

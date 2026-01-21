@@ -16,6 +16,7 @@ export type MainTabParamList = {
     Calendar: undefined;
     Reminders: undefined;
     Vault: undefined;
+    Profile: undefined;
 };
 
 // Task Stack

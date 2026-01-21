@@ -1,7 +1,9 @@
+import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_URL } from '../config/api';
 
 export interface Reminder {
-    id: string;
+    id: string; // MongoDB _id
     title: string;
     date: string;
     time: string;
@@ -10,42 +12,56 @@ export interface Reminder {
     createdAt: string;
 }
 
-const REMINDERS_KEY = '@intellia_reminders';
+const getAuthHeader = async () => {
+    const token = await AsyncStorage.getItem('token');
+    return { headers: { Authorization: `Bearer ${token}` } };
+};
 
 export const reminderStorage = {
     async getReminders(): Promise<Reminder[]> {
         try {
-            const data = await AsyncStorage.getItem(REMINDERS_KEY);
-            return data ? JSON.parse(data) : [];
-        } catch { return []; }
+            const config = await getAuthHeader();
+            const response = await axios.get(`${API_URL}/reminders`, config);
+            return response.data.map((r: any) => ({ ...r, id: r._id }));
+        } catch (error) {
+            console.error('Error fetching reminders:', error);
+            return [];
+        }
     },
 
     async addReminder(reminder: Omit<Reminder, 'id' | 'createdAt'>): Promise<Reminder> {
-        const reminders = await this.getReminders();
-        const newReminder: Reminder = {
-            ...reminder,
-            id: Date.now().toString(),
-            createdAt: new Date().toISOString(),
-        };
-        reminders.push(newReminder);
-        await AsyncStorage.setItem(REMINDERS_KEY, JSON.stringify(reminders));
-        return newReminder;
+        try {
+            const config = await getAuthHeader();
+            const response = await axios.post(`${API_URL}/reminders`, reminder, config);
+            const newReminder = response.data;
+            return { ...newReminder, id: newReminder._id };
+        } catch (error) {
+            console.error('Error adding reminder:', error);
+            throw error;
+        }
     },
 
     async updateReminder(id: string, updates: Partial<Reminder>): Promise<Reminder | null> {
-        const reminders = await this.getReminders();
-        const index = reminders.findIndex(r => r.id === id);
-        if (index === -1) return null;
-        reminders[index] = { ...reminders[index], ...updates };
-        await AsyncStorage.setItem(REMINDERS_KEY, JSON.stringify(reminders));
-        return reminders[index];
+        try {
+            const config = await getAuthHeader();
+            const response = await axios.put(`${API_URL}/reminders/${id}`, updates, config);
+            const updatedReminder = response.data;
+            return { ...updatedReminder, id: updatedReminder._id };
+        } catch (error) {
+            console.error('Error updating reminder:', error);
+            return null;
+        }
     },
 
     async deleteReminder(id: string): Promise<boolean> {
-        const reminders = await this.getReminders();
-        const filtered = reminders.filter(r => r.id !== id);
-        await AsyncStorage.setItem(REMINDERS_KEY, JSON.stringify(filtered));
-        return true;
+        try {
+            const config = await getAuthHeader();
+            await axios.delete(`${API_URL}/reminders/${id}`, config);
+            return true;
+        } catch (error) {
+            console.error('Error deleting reminder:', error);
+            return false;
+        }
     },
 };
 

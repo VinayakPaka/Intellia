@@ -6,7 +6,9 @@ import {
     FlatList,
     TouchableOpacity,
     Alert,
+    Platform,
 } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -36,6 +38,7 @@ export const TasksScreen: React.FC = () => {
     const [modalVisible, setModalVisible] = useState(false);
     const [editingTask, setEditingTask] = useState<Task | null>(null);
     const [filter, setFilter] = useState<Status | 'all'>('all');
+    const [showDatePicker, setShowDatePicker] = useState(false);
 
     // Form state
     const [title, setTitle] = useState('');
@@ -195,7 +198,7 @@ export const TasksScreen: React.FC = () => {
     );
 
     return (
-        <View style={styles.container}>
+        <SafeAreaView style={styles.container}>
             {/* Header */}
             <View style={styles.header}>
                 <View>
@@ -302,13 +305,30 @@ export const TasksScreen: React.FC = () => {
                     ))}
                 </View>
 
-                <Input
-                    label="Due Date"
-                    placeholder="YYYY-MM-DD (optional)"
-                    value={dueDate}
-                    onChangeText={setDueDate}
-                    icon="calendar-outline"
-                />
+                <Text style={styles.formLabel}>Due Date</Text>
+                <TouchableOpacity
+                    style={styles.dateButton}
+                    onPress={() => setShowDatePicker(true)}
+                >
+                    <Ionicons name="calendar-outline" size={20} color={colors.textSecondary} />
+                    <Text style={[styles.dateButtonText, !dueDate && styles.placeholderText]}>
+                        {dueDate || 'Select Due Date'}
+                    </Text>
+                </TouchableOpacity>
+
+                {showDatePicker && (
+                    <DateTimePicker
+                        value={dueDate ? new Date(dueDate) : new Date()}
+                        mode="date"
+                        display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                        onChange={(event, selectedDate) => {
+                            setShowDatePicker(false);
+                            if (selectedDate) {
+                                setDueDate(selectedDate.toISOString().split('T')[0]);
+                            }
+                        }}
+                    />
+                )}
 
                 <View style={styles.modalButtons}>
                     <Button
@@ -327,7 +347,7 @@ export const TasksScreen: React.FC = () => {
                     />
                 </View>
             </Modal>
-        </View>
+        </SafeAreaView>
     );
 };
 
@@ -505,6 +525,24 @@ const styles = StyleSheet.create({
         marginRight: spacing.sm,
         borderRadius: borderRadius.lg,
         backgroundColor: colors.surface,
+    },
+    dateButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: colors.surface,
+        borderRadius: borderRadius.lg,
+        padding: spacing.md,
+        borderWidth: 1,
+        borderColor: colors.border,
+        marginBottom: spacing.lg,
+    },
+    dateButtonText: {
+        ...typography.body,
+        color: colors.textPrimary,
+        marginLeft: spacing.sm,
+    },
+    placeholderText: {
+        color: colors.textMuted,
     },
     priorityOptionText: {
         ...typography.labelSmall,

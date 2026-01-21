@@ -74,7 +74,7 @@ export const CalendarScreen: React.FC = () => {
     const selectedDateEvents = events.filter((e) => e.date === selectedDate);
 
     return (
-        <View style={styles.container}>
+        <SafeAreaView style={styles.container}>
             <View style={styles.header}>
                 <Text style={styles.title}>Calendar</Text>
                 <Text style={styles.subtitle}>{isToday(parseISO(selectedDate)) ? 'Today' : format(parseISO(selectedDate), 'EEEE, MMMM d')}</Text>
@@ -116,7 +116,7 @@ export const CalendarScreen: React.FC = () => {
                     <Button title={editingEvent ? 'Update' : 'Create'} onPress={handleSave} style={{ flex: 1 }} />
                 </View>
             </Modal>
-        </View>
+        </SafeAreaView>
     );
 };
 

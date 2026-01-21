@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
     View,
     Text,
@@ -9,12 +9,12 @@ import {
     KeyboardAvoidingView,
     Platform,
     ActivityIndicator,
+    Keyboard,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, gradients } from '../constants/colors';
-import { spacing, borderRadius } from '../constants/spacing';
 import { aiService } from '../services/aiService';
 
 type AIAction = 'rephrase' | 'meaning' | 'translate' | 'simplify';
@@ -35,6 +35,7 @@ const actionButtons: { action: AIAction; label: string; icon: keyof typeof Ionic
 ];
 
 export const AIAssistScreen: React.FC = () => {
+    const insets = useSafeAreaInsets();
     const [inputText, setInputText] = useState('');
     const [messages, setMessages] = useState<Message[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -54,6 +55,7 @@ export const AIAssistScreen: React.FC = () => {
 
         setMessages((prev) => [...prev, userMessage]);
         setIsLoading(true);
+        Keyboard.dismiss();
 
         try {
             const response = await aiService.processText(inputText.trim(), selectedAction);
@@ -76,18 +78,20 @@ export const AIAssistScreen: React.FC = () => {
             setIsLoading(false);
             setInputText('');
         }
+    };
 
+    useEffect(() => {
         setTimeout(() => {
             scrollViewRef.current?.scrollToEnd({ animated: true });
         }, 100);
-    };
+    }, [messages]);
 
     const clearChat = () => {
         setMessages([]);
     };
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, { paddingTop: insets.top }]}>
             <View style={styles.header}>
                 <View>
                     <Text style={styles.title}>AI Assist</Text>
@@ -131,6 +135,7 @@ export const AIAssistScreen: React.FC = () => {
                 style={styles.messagesContainer}
                 contentContainerStyle={styles.messagesContent}
                 showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
             >
                 {messages.length === 0 ? (
                     <View style={styles.emptyState}>
@@ -167,7 +172,10 @@ export const AIAssistScreen: React.FC = () => {
                 )}
             </ScrollView>
 
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+            <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 20}
+            >
                 <View style={styles.inputContainer}>
                     <TextInput
                         style={styles.input}
@@ -216,7 +224,7 @@ const styles = StyleSheet.create({
     messageAction: { fontSize: 10, color: colors.white, opacity: 0.8, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
     messageText: { fontSize: 14, color: colors.textPrimary, lineHeight: 22 },
     userMessageText: { color: colors.white },
-    loadingContainer: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
+    loadingContainer: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16 },
     loadingText: { fontSize: 12, color: colors.textSecondary, marginLeft: 8 },
     inputContainer: { flexDirection: 'row', alignItems: 'flex-end', padding: 16, backgroundColor: colors.backgroundCard, borderTopWidth: 1, borderTopColor: colors.border },
     input: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, color: colors.textPrimary, fontSize: 14, maxHeight: 120, marginRight: 8 },

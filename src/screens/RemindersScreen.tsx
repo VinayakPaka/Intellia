@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Switch } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Switch, Platform } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import * as Notifications from 'expo-notifications';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../constants/colors';
@@ -18,8 +20,53 @@ export const RemindersScreen: React.FC = () => {
     const [time, setTime] = useState('09:00');
     const [repeatEnabled, setRepeatEnabled] = useState(false);
     const [repeatType, setRepeatType] = useState<'daily' | 'weekly' | 'monthly'>('daily');
+    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [showTimePicker, setShowTimePicker] = useState(false);
 
-    useEffect(() => { loadReminders(); }, []);
+    useEffect(() => {
+        loadReminders();
+        registerForPushNotificationsAsync();
+    }, []);
+
+    const registerForPushNotificationsAsync = async () => {
+        try {
+            if (Platform.OS === 'android') {
+                await Notifications.setNotificationChannelAsync('default', {
+                    name: 'default',
+                    importance: Notifications.AndroidImportance.MAX,
+                    vibrationPattern: [0, 250, 250, 250],
+                    lightColor: '#FF231F7C',
+                });
+            }
+            const { status: existingStatus } = await Notifications.getPermissionsAsync();
+            let finalStatus = existingStatus;
+            if (existingStatus !== 'granted') {
+                const { status } = await Notifications.requestPermissionsAsync();
+                finalStatus = status;
+            }
+        } catch (error) {
+            console.log('Error registering for push notifications:', error);
+            // Ignore error for Expo Go compatibility
+        }
+    };
+
+    const scheduleNotification = async (title: string, date: string, time: string) => {
+        try {
+            const triggerDate = new Date(`${date}T${time}:00`);
+            if (triggerDate < new Date()) return; // Don't schedule past reminders
+
+            await Notifications.scheduleNotificationAsync({
+                content: {
+                    title: "Reminder",
+                    body: title,
+                    sound: true,
+                },
+                trigger: triggerDate as any,
+            });
+        } catch (error) {
+            console.log('Error scheduling notification:', error);
+        }
+    };
 
     const loadReminders = async () => {
         const data = await reminderStorage.getReminders();
@@ -34,6 +81,9 @@ export const RemindersScreen: React.FC = () => {
     const handleSave = async () => {
         if (!title.trim()) { Alert.alert('Error', 'Please enter a reminder title'); return; }
         const data = { title: title.trim(), date, time, isCompleted: false, repeat: repeatEnabled ? repeatType : undefined };
+
+        await scheduleNotification(data.title, data.date, data.time);
+
         if (editingReminder) { await reminderStorage.updateReminder(editingReminder.id, data); }
         else { await reminderStorage.addReminder(data); }
         resetForm(); setModalVisible(false); loadReminders();
@@ -58,16 +108,19 @@ export const RemindersScreen: React.FC = () => {
     const completedReminders = reminders.filter(r => r.isCompleted);
 
     return (
-        <View style={styles.container}>
+        <SafeAreaView style={styles.container}>
             <View style={styles.header}>
                 <Text style={styles.title}>Reminders</Text>
                 <Text style={styles.subtitle}>{upcomingReminders.length} upcoming</Text>
             </View>
             <FlatList data={reminders} keyExtractor={(item) => item.id} contentContainerStyle={styles.listContent}
                 renderItem={({ item }) => (
-                    <Card style={[styles.reminderCard, item.isCompleted && styles.completedCard]}>
+                    <Card style={[styles.reminderCard, item.isCompleted ? styles.completedCard : undefined]}>
                         <View style={styles.reminderRow}>
-                            <TouchableOpacity onPress={() => toggleComplete(item)} style={[styles.checkbox, item.isCompleted && styles.checkboxDone]}>
+                            <TouchableOpacity
+                                onPress={() => toggleComplete(item)}
+                                style={item.isCompleted ? [styles.checkbox, styles.checkboxDone] : styles.checkbox}
+                            >
                                 {item.isCompleted && <Ionicons name="checkmark" size={14} color={colors.white} />}
                             </TouchableOpacity>
                             <View style={styles.reminderInfo}>
@@ -91,8 +144,35 @@ export const RemindersScreen: React.FC = () => {
             <FloatingButton icon="add" onPress={() => { resetForm(); setModalVisible(true); }} />
             <Modal visible={modalVisible} onClose={() => { setModalVisible(false); resetForm(); }} title={editingReminder ? 'Edit Reminder' : 'New Reminder'}>
                 <Input label="Title" placeholder="Reminder title" value={title} onChangeText={setTitle} required />
-                <Input label="Date" placeholder="YYYY-MM-DD" value={date} onChangeText={setDate} icon="calendar-outline" />
-                <Input label="Time" placeholder="HH:MM" value={time} onChangeText={setTime} icon="time-outline" />
+
+                <Text style={styles.formLabel}>Date</Text>
+                <TouchableOpacity style={styles.dateButton} onPress={() => setShowDatePicker(true)}>
+                    <Ionicons name="calendar-outline" size={20} color={colors.textSecondary} />
+                    <Text style={styles.dateButtonText}>{date}</Text>
+                </TouchableOpacity>
+
+                <Text style={styles.formLabel}>Time</Text>
+                <TouchableOpacity style={styles.dateButton} onPress={() => setShowTimePicker(true)}>
+                    <Ionicons name="time-outline" size={20} color={colors.textSecondary} />
+                    <Text style={styles.dateButtonText}>{time}</Text>
+                </TouchableOpacity>
+
+                {(showDatePicker || showTimePicker) && (
+                    <DateTimePicker
+                        value={showDatePicker ? new Date(date) : new Date(`${date}T${time}:00`)}
+                        mode={showDatePicker ? 'date' : 'time'}
+                        display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                        onChange={(event, selectedDate) => {
+                            if (showDatePicker) {
+                                setShowDatePicker(false);
+                                if (selectedDate) setDate(format(selectedDate, 'yyyy-MM-dd'));
+                            } else {
+                                setShowTimePicker(false);
+                                if (selectedDate) setTime(format(selectedDate, 'HH:mm'));
+                            }
+                        }}
+                    />
+                )}
                 <View style={styles.repeatRow}>
                     <Text style={styles.formLabel}>Repeat</Text>
                     <Switch value={repeatEnabled} onValueChange={setRepeatEnabled} trackColor={{ true: colors.primary }} />
@@ -111,7 +191,7 @@ export const RemindersScreen: React.FC = () => {
                     <Button title={editingReminder ? 'Update' : 'Create'} onPress={handleSave} style={{ flex: 1 }} />
                 </View>
             </Modal>
-        </View>
+        </SafeAreaView>
     );
 };
 
@@ -135,8 +215,10 @@ const styles = StyleSheet.create({
     empty: { alignItems: 'center', paddingVertical: spacing['6xl'] },
     emptyTitle: { ...typography.h5, color: colors.textSecondary, marginTop: spacing.lg },
     emptySubtitle: { ...typography.body, color: colors.textMuted, marginTop: spacing.sm },
-    formLabel: { ...typography.label, color: colors.textPrimary },
-    repeatRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
+    formLabel: { ...typography.label, color: colors.textPrimary, marginBottom: spacing.xs, marginTop: spacing.xs },
+    dateButton: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: borderRadius.lg, padding: spacing.md, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.md },
+    dateButtonText: { ...typography.body, color: colors.textPrimary, marginLeft: spacing.sm },
+    repeatRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md, marginTop: spacing.sm },
     repeatOptions: { flexDirection: 'row', marginBottom: spacing.lg },
     repeatOption: { flex: 1, paddingVertical: spacing.sm, alignItems: 'center', backgroundColor: colors.surface, borderRadius: borderRadius.lg, marginRight: spacing.sm },
     repeatActive: { backgroundColor: colors.primary },
