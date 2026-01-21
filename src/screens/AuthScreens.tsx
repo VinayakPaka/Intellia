@@ -10,6 +10,7 @@ import {
     ScrollView,
     ActivityIndicator,
     Alert,
+    Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -44,14 +45,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onNavigateToR
     return (
         <View style={styles.container}>
             <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={styles.keyboardView}
             >
-                <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+                <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                     <View style={styles.header}>
-                        <LinearGradient colors={['#6366F1', '#8B5CF6']} style={styles.logoContainer}>
-                            <Ionicons name="sparkles" size={48} color="#FFFFFF" />
-                        </LinearGradient>
+                        <Image
+                            source={require('../../assets/logo.png')}
+                            style={styles.logo}
+                            resizeMode="contain"
+                        />
                         <Text style={styles.title}>Welcome Back</Text>
                         <Text style={styles.subtitle}>Sign in to continue to Intellia</Text>
                     </View>
@@ -147,14 +150,16 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onRegister, onNa
     return (
         <View style={styles.container}>
             <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                 style={styles.keyboardView}
             >
-                <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+                <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                     <View style={styles.header}>
-                        <LinearGradient colors={['#6366F1', '#8B5CF6']} style={styles.logoContainer}>
-                            <Ionicons name="sparkles" size={48} color="#FFFFFF" />
-                        </LinearGradient>
+                        <Image
+                            source={require('../../assets/logo.png')}
+                            style={styles.logo}
+                            resizeMode="contain"
+                        />
                         <Text style={styles.title}>Create Account</Text>
                         <Text style={styles.subtitle}>Sign up to get started with Intellia</Text>
                     </View>
@@ -257,6 +262,11 @@ const styles = StyleSheet.create({
         borderRadius: 24,
         alignItems: 'center',
         justifyContent: 'center',
+        marginBottom: 24,
+    },
+    logo: {
+        width: 120,
+        height: 120,
         marginBottom: 24,
     },
     title: {

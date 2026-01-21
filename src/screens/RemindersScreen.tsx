@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Switch, Platform } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Switch, Platform, Vibration } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import * as Notifications from 'expo-notifications';
+import { Audio } from 'expo-av';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../constants/colors';
@@ -23,49 +23,105 @@ export const RemindersScreen: React.FC = () => {
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [showTimePicker, setShowTimePicker] = useState(false);
 
+    // In-app alarm state
+    const [alarmTriggered, setAlarmTriggered] = useState(false);
+    const [currentAlarm, setCurrentAlarm] = useState<Reminder | null>(null);
+    const soundRef = useRef<Audio.Sound | null>(null);
+    const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
     useEffect(() => {
         loadReminders();
-        registerForPushNotificationsAsync();
+        setupAudio();
+        startAlarmChecker();
+
+        return () => {
+            if (intervalRef.current) clearInterval(intervalRef.current);
+            if (soundRef.current) soundRef.current.unloadAsync();
+        };
     }, []);
 
-    const registerForPushNotificationsAsync = async () => {
+    const setupAudio = async () => {
         try {
-            if (Platform.OS === 'android') {
-                await Notifications.setNotificationChannelAsync('default', {
-                    name: 'default',
-                    importance: Notifications.AndroidImportance.MAX,
-                    vibrationPattern: [0, 250, 250, 250],
-                    lightColor: '#FF231F7C',
-                });
-            }
-            const { status: existingStatus } = await Notifications.getPermissionsAsync();
-            let finalStatus = existingStatus;
-            if (existingStatus !== 'granted') {
-                const { status } = await Notifications.requestPermissionsAsync();
-                finalStatus = status;
-            }
+            await Audio.setAudioModeAsync({
+                allowsRecordingIOS: false,
+                playsInSilentModeIOS: true,
+                shouldDuckAndroid: false,
+                staysActiveInBackground: false,
+            });
         } catch (error) {
-            console.log('Error registering for push notifications:', error);
-            // Ignore error for Expo Go compatibility
+            console.log('Error setting up audio:', error);
         }
     };
 
-    const scheduleNotification = async (title: string, date: string, time: string) => {
+    const playAlarmSound = async () => {
         try {
-            const triggerDate = new Date(`${date}T${time}:00`);
-            if (triggerDate < new Date()) return; // Don't schedule past reminders
-
-            await Notifications.scheduleNotificationAsync({
-                content: {
-                    title: "Reminder",
-                    body: title,
-                    sound: true,
-                },
-                trigger: triggerDate as any,
-            });
+            // Vibrate the device in a repeating pattern
+            Vibration.vibrate([0, 500, 200, 500, 200, 500, 200, 500], true);
         } catch (error) {
-            console.log('Error scheduling notification:', error);
+            console.log('Error with vibration:', error);
         }
+    };
+
+    const stopAlarmSound = async () => {
+        Vibration.cancel();
+        if (soundRef.current) {
+            await soundRef.current.stopAsync();
+            await soundRef.current.unloadAsync();
+            soundRef.current = null;
+        }
+    };
+
+    const startAlarmChecker = () => {
+        // Check every 10 seconds for due reminders
+        intervalRef.current = setInterval(() => {
+            checkReminders();
+        }, 10000);
+    };
+
+    const checkReminders = async () => {
+        const allReminders = await reminderStorage.getReminders();
+        const now = new Date();
+        const currentTime = format(now, 'HH:mm');
+        const currentDate = format(now, 'yyyy-MM-dd');
+
+        for (const reminder of allReminders) {
+            if (!reminder.isCompleted && reminder.date === currentDate && reminder.time === currentTime) {
+                triggerAlarm(reminder);
+                break;
+            }
+        }
+    };
+
+    const triggerAlarm = async (reminder: Reminder) => {
+        setCurrentAlarm(reminder);
+        setAlarmTriggered(true);
+        await playAlarmSound();
+    };
+
+    const dismissAlarm = async () => {
+        await stopAlarmSound();
+        if (currentAlarm) {
+            await reminderStorage.updateReminder(currentAlarm.id, { isCompleted: true });
+            loadReminders();
+        }
+        setAlarmTriggered(false);
+        setCurrentAlarm(null);
+    };
+
+    const snoozeAlarm = async (minutes: number) => {
+        await stopAlarmSound();
+        if (currentAlarm) {
+            const newTime = new Date();
+            newTime.setMinutes(newTime.getMinutes() + minutes);
+            await reminderStorage.updateReminder(currentAlarm.id, {
+                time: format(newTime, 'HH:mm'),
+                date: format(newTime, 'yyyy-MM-dd')
+            });
+            loadReminders();
+            Alert.alert('Snoozed', `Reminder snoozed for ${minutes} minutes`);
+        }
+        setAlarmTriggered(false);
+        setCurrentAlarm(null);
     };
 
     const loadReminders = async () => {
@@ -82,10 +138,10 @@ export const RemindersScreen: React.FC = () => {
         if (!title.trim()) { Alert.alert('Error', 'Please enter a reminder title'); return; }
         const data = { title: title.trim(), date, time, isCompleted: false, repeat: repeatEnabled ? repeatType : undefined };
 
-        await scheduleNotification(data.title, data.date, data.time);
-
         if (editingReminder) { await reminderStorage.updateReminder(editingReminder.id, data); }
         else { await reminderStorage.addReminder(data); }
+
+        Alert.alert('Reminder Set', `Alarm will trigger at ${time} on ${date}`);
         resetForm(); setModalVisible(false); loadReminders();
     };
 
@@ -115,7 +171,7 @@ export const RemindersScreen: React.FC = () => {
             </View>
             <FlatList data={reminders} keyExtractor={(item) => item.id} contentContainerStyle={styles.listContent}
                 renderItem={({ item }) => (
-                    <Card style={[styles.reminderCard, item.isCompleted ? styles.completedCard : undefined]}>
+                    <Card style={StyleSheet.flatten([styles.reminderCard, item.isCompleted && styles.completedCard])}>
                         <View style={styles.reminderRow}>
                             <TouchableOpacity
                                 onPress={() => toggleComplete(item)}
@@ -191,6 +247,28 @@ export const RemindersScreen: React.FC = () => {
                     <Button title={editingReminder ? 'Update' : 'Create'} onPress={handleSave} style={{ flex: 1 }} />
                 </View>
             </Modal>
+
+            {/* Alarm Triggered Modal */}
+            <Modal visible={alarmTriggered} onClose={dismissAlarm} title="⏰ Alarm!">
+                <View style={styles.alarmModalContent}>
+                    <Ionicons name="alarm" size={64} color={colors.primary} />
+                    <Text style={styles.alarmTitle}>{currentAlarm?.title}</Text>
+                    <Text style={styles.alarmTime}>{currentAlarm?.time} - {currentAlarm?.date}</Text>
+                    <View style={styles.alarmButtons}>
+                        <Button
+                            title="Snooze 5 min"
+                            variant="ghost"
+                            onPress={() => snoozeAlarm(5)}
+                            style={{ flex: 1, marginRight: 8 }}
+                        />
+                        <Button
+                            title="Dismiss"
+                            onPress={dismissAlarm}
+                            style={{ flex: 1 }}
+                        />
+                    </View>
+                </View>
+            </Modal>
         </SafeAreaView>
     );
 };
@@ -225,6 +303,10 @@ const styles = StyleSheet.create({
     repeatText: { ...typography.labelSmall, color: colors.textSecondary },
     repeatTextActive: { color: colors.white },
     buttons: { flexDirection: 'row', marginTop: spacing.lg },
+    alarmModalContent: { alignItems: 'center', paddingVertical: spacing.xl },
+    alarmTitle: { ...typography.h4, color: colors.textPrimary, marginTop: spacing.lg, textAlign: 'center' },
+    alarmTime: { ...typography.body, color: colors.textSecondary, marginTop: spacing.sm },
+    alarmButtons: { flexDirection: 'row', marginTop: spacing.xl, width: '100%' },
 });
 
 export default RemindersScreen;
