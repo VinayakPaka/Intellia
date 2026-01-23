@@ -23,11 +23,51 @@ export const ProfileScreen: React.FC = () => {
     };
 
     const menuItems = [
-        { icon: 'person-outline', label: 'My Account', action: () => { } },
-        { icon: 'notifications-outline', label: 'Notifications', action: () => { } },
-        { icon: 'shield-checkmark-outline', label: 'Privacy & Security', action: () => { } },
-        { icon: 'help-circle-outline', label: 'Help & Support', action: () => { } },
-        { icon: 'information-circle-outline', label: 'About App', action: () => { } },
+        {
+            icon: 'person-outline',
+            label: 'My Account',
+            action: () => Alert.alert(
+                'My Account',
+                `Name: ${user?.name || 'N/A'}\nEmail: ${user?.email || 'N/A'}\n\nAccount settings allow you to update your profile information.`,
+                [{ text: 'OK' }]
+            )
+        },
+        {
+            icon: 'notifications-outline',
+            label: 'Notifications',
+            action: () => Alert.alert(
+                'Notifications',
+                'Notification Preferences:\n\n• In-app reminders: Enabled\n• Vibration alerts: Enabled\n• Sound: System default\n\nNote: Push notifications require a development build.',
+                [{ text: 'OK' }]
+            )
+        },
+        {
+            icon: 'shield-checkmark-outline',
+            label: 'Privacy & Security',
+            action: () => Alert.alert(
+                'Privacy & Security',
+                'Security Features:\n\n✓ Password encrypted with bcrypt\n✓ JWT token authentication\n✓ Vault protected with biometrics\n✓ Secure local storage for sensitive data\n\nYour data is stored securely on our servers.',
+                [{ text: 'OK' }]
+            )
+        },
+        {
+            icon: 'help-circle-outline',
+            label: 'Help & Support',
+            action: () => Alert.alert(
+                'Help & Support',
+                'Need assistance?\n\n📧 Email: support@intellia.app\n📱 In-app feedback coming soon\n\nFAQ:\n• AI Assist works with any text input\n• Tasks sync across devices when logged in\n• Vault uses device biometrics for security',
+                [{ text: 'OK' }]
+            )
+        },
+        {
+            icon: 'information-circle-outline',
+            label: 'About App',
+            action: () => Alert.alert(
+                'About Intellia',
+                'Intellia v1.0.0\n\nAI-Powered Productivity App\n\n© 2026 Intellia\n\nBuilt with:\n• React Native & Expo\n• Node.js & MongoDB\n• Perplexity AI\n\nCourse Project - Mobile App Development',
+                [{ text: 'OK' }]
+            )
+        },
     ];
 
     return (

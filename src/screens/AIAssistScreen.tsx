@@ -92,91 +92,92 @@ export const AIAssistScreen: React.FC = () => {
 
     return (
         <View style={[styles.container, { paddingTop: insets.top }]}>
-            <View style={styles.header}>
-                <View>
-                    <Text style={styles.title}>AI Assist</Text>
-                    <Text style={styles.subtitle}>Your intelligent assistant</Text>
-                </View>
-                {messages.length > 0 && (
-                    <TouchableOpacity onPress={clearChat} style={styles.clearButton}>
-                        <Ionicons name="trash-outline" size={20} color={colors.textSecondary} />
-                    </TouchableOpacity>
-                )}
-            </View>
-
-            <View style={styles.actionsContainer}>
-                <ScrollView horizontal={true} showsHorizontalScrollIndicator={false}>
-                    {actionButtons.map((btn) => (
-                        <TouchableOpacity
-                            key={btn.action}
-                            onPress={() => setSelectedAction(btn.action)}
-                            activeOpacity={0.7}
-                        >
-                            <LinearGradient
-                                colors={selectedAction === btn.action ? [colors.primary, colors.primaryDark] : [colors.surface, colors.surface]}
-                                style={[styles.actionButton, selectedAction !== btn.action ? styles.actionButtonInactive : undefined]}
-                            >
-                                <Ionicons
-                                    name={btn.icon}
-                                    size={18}
-                                    color={selectedAction === btn.action ? colors.white : colors.textSecondary}
-                                />
-                                <Text style={[styles.actionButtonText, selectedAction === btn.action ? styles.actionButtonTextActive : undefined]}>
-                                    {btn.label}
-                                </Text>
-                            </LinearGradient>
-                        </TouchableOpacity>
-                    ))}
-                </ScrollView>
-            </View>
-
-            <ScrollView
-                ref={scrollViewRef}
-                style={styles.messagesContainer}
-                contentContainerStyle={styles.messagesContent}
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
+            <KeyboardAvoidingView
+                style={{ flex: 1 }}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}
             >
-                {messages.length === 0 ? (
-                    <View style={styles.emptyState}>
-                        <LinearGradient colors={gradients.primary as any} style={styles.emptyIcon}>
-                            <Ionicons name="sparkles" size={40} color={colors.white} />
-                        </LinearGradient>
-                        <Text style={styles.emptyTitle}>How can I help you?</Text>
-                        <Text style={styles.emptySubtitle}>
-                            Enter any text below and select an action to get AI-powered assistance
-                        </Text>
+                <View style={styles.header}>
+                    <View>
+                        <Text style={styles.title}>AI Assist</Text>
+                        <Text style={styles.subtitle}>Your intelligent assistant</Text>
                     </View>
-                ) : (
-                    messages.map((message) => (
-                        <View
-                            key={message.id}
-                            style={[styles.messageBubble, message.type === 'user' ? styles.userMessage : styles.assistantMessage]}
-                        >
-                            {message.type === 'user' && message.action && (
-                                <Text style={styles.messageAction}>
-                                    {actionButtons.find((a) => a.action === message.action)?.label}
-                                </Text>
-                            )}
-                            <Text style={[styles.messageText, message.type === 'user' ? styles.userMessageText : undefined]}>
-                                {message.content}
+                    {messages.length > 0 && (
+                        <TouchableOpacity onPress={clearChat} style={styles.clearButton}>
+                            <Ionicons name="trash-outline" size={20} color={colors.textSecondary} />
+                        </TouchableOpacity>
+                    )}
+                </View>
+
+                <View style={styles.actionsContainer}>
+                    <ScrollView horizontal={true} showsHorizontalScrollIndicator={false}>
+                        {actionButtons.map((btn) => (
+                            <TouchableOpacity
+                                key={btn.action}
+                                onPress={() => setSelectedAction(btn.action)}
+                                activeOpacity={0.7}
+                            >
+                                <LinearGradient
+                                    colors={selectedAction === btn.action ? [colors.primary, colors.primaryDark] : [colors.surface, colors.surface]}
+                                    style={[styles.actionButton, selectedAction !== btn.action ? styles.actionButtonInactive : undefined]}
+                                >
+                                    <Ionicons
+                                        name={btn.icon}
+                                        size={18}
+                                        color={selectedAction === btn.action ? colors.white : colors.textSecondary}
+                                    />
+                                    <Text style={[styles.actionButtonText, selectedAction === btn.action ? styles.actionButtonTextActive : undefined]}>
+                                        {btn.label}
+                                    </Text>
+                                </LinearGradient>
+                            </TouchableOpacity>
+                        ))}
+                    </ScrollView>
+                </View>
+
+                <ScrollView
+                    ref={scrollViewRef}
+                    style={styles.messagesContainer}
+                    contentContainerStyle={styles.messagesContent}
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                >
+                    {messages.length === 0 ? (
+                        <View style={styles.emptyState}>
+                            <LinearGradient colors={gradients.primary as any} style={styles.emptyIcon}>
+                                <Ionicons name="sparkles" size={40} color={colors.white} />
+                            </LinearGradient>
+                            <Text style={styles.emptyTitle}>How can I help you?</Text>
+                            <Text style={styles.emptySubtitle}>
+                                Enter any text below and select an action to get AI-powered assistance
                             </Text>
                         </View>
-                    ))
-                )}
-                {isLoading && (
-                    <View style={styles.loadingContainer}>
-                        <ActivityIndicator color={colors.primary} size="small" />
-                        <Text style={styles.loadingText}>Thinking...</Text>
-                    </View>
-                )}
-            </ScrollView>
+                    ) : (
+                        messages.map((message) => (
+                            <View
+                                key={message.id}
+                                style={[styles.messageBubble, message.type === 'user' ? styles.userMessage : styles.assistantMessage]}
+                            >
+                                {message.type === 'user' && message.action && (
+                                    <Text style={styles.messageAction}>
+                                        {actionButtons.find((a) => a.action === message.action)?.label}
+                                    </Text>
+                                )}
+                                <Text style={[styles.messageText, message.type === 'user' ? styles.userMessageText : undefined]}>
+                                    {message.content}
+                                </Text>
+                            </View>
+                        ))
+                    )}
+                    {isLoading && (
+                        <View style={styles.loadingContainer}>
+                            <ActivityIndicator color={colors.primary} size="small" />
+                            <Text style={styles.loadingText}>Thinking...</Text>
+                        </View>
+                    )}
+                </ScrollView>
 
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 20}
-            >
-                <View style={styles.inputContainer}>
+                <View style={[styles.inputContainer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
                     <TextInput
                         style={styles.input}
                         placeholder="Enter text to analyze..."

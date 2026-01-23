@@ -30,12 +30,35 @@ const openai = new OpenAI({
   baseURL: 'https://api.perplexity.ai',
 });
 
-// AI Prompts
+// AI Prompts - Optimized for better responses
 const prompts = {
-  meaning: (text) => `Explain the meaning of the following text in simple terms:\n\n"${text}"`,
-  rephrase: (text) => `Rephrase the following text professionally:\n\n"${text}"`,
-  translate: (text) => `Translate to English (or Hindi if already English):\n\n"${text}"`,
-  simplify: (text) => `Simplify this text using simple words:\n\n"${text}"`,
+  meaning: (text) => `You are an expert at explaining concepts clearly. Analyze and explain the meaning of the following text in simple, easy-to-understand terms. Break down complex ideas into digestible parts. If there are multiple interpretations, mention the most common one. Keep your explanation concise but comprehensive.
+
+Text to explain: "${text}"
+
+Provide a clear explanation that helps the user understand what this text means.`,
+
+  rephrase: (text) => `You are a professional writing assistant. Rephrase the following text to make it more professional, clear, and polished while maintaining the original meaning and intent. Improve the sentence structure and word choice without changing the core message. If the text is already professional, offer an alternative phrasing that sounds natural and sophisticated.
+
+Original text: "${text}"
+
+Provide a professionally rephrased version that is clear, concise, and well-articulated.`,
+
+  translate: (text) => `You are a professional translator. Detect the language of the following text and translate it accurately:
+- If the text is in English, translate it to Hindi (Devanagari script).
+- If the text is in Hindi, translate it to English.
+- If it's in another language, translate it to English.
+Maintain the tone, context, and nuances of the original text. Provide ONLY the translation without any explanations or additional commentary.
+
+Text to translate: "${text}"
+
+Translation:`,
+
+  simplify: (text) => `You are an expert at making complex information accessible. Simplify the following text using simple, everyday words that anyone can understand. Break down jargon, technical terms, or complex concepts into plain language. Aim for clarity and brevity while preserving the essential meaning.
+
+Complex text: "${text}"
+
+Provide a simplified version using common words and short sentences that are easy to grasp.`,
 };
 
 // ==================== AUTH ROUTES ====================
@@ -244,9 +267,14 @@ app.post('/api/ai/process', async (req, res) => {
     const completion = await openai.chat.completions.create({
       model: 'sonar',
       messages: [
-        { role: 'system', content: 'You are a helpful assistant in a productivity app. Keep responses concise and clear.' },
+        { 
+          role: 'system', 
+          content: 'You are Intellia AI, an intelligent assistant integrated into a productivity app. Your purpose is to help users understand, rephrase, translate, and simplify text to boost their productivity. Always provide accurate, helpful, and context-aware responses. Be concise yet comprehensive. Adapt your tone to match the user\'s needs - professional for rephrasing, clear for explanations, accurate for translations, and simple for simplifications.'
+        },
         { role: 'user', content: prompts[action](text) }
       ],
+      temperature: 0.7,
+      max_tokens: 500,
     });
 
     const aiResponse = completion.choices[0].message.content;
